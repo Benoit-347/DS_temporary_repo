@@ -1,13 +1,43 @@
 /*
- * pktcap.c - High-performance Packet Capture & Filter Engine
+ * main.c - High-performance Packet Capture & Filter Engine
+    Not able to see- Surrounding devices trrafic, need:
+        Special drivers
+        Tools like airodump-ng
+        Different link-layer parsing
  * terminal- Need to run cmd:
- *              sudo apt install gcc libpcap-dev tcpdump wireshark
+ *              sudo apt install gcc tcpdump libpcap-dev wireshark
  * Build:   gcc -O2 -Wall -Wextra -o pktcap main.c -lpcap
- * 
- * Test: ./pktcap -r test_packets.pcap (test file)
- * Test_2: ./pktcap -r test_packets.pcap -f "proto tcp and port dst 80" 
+ *          # '-02' optimization level while compiling; 'Wall' to enable most common error warnings; 'Wextra' enable remaining warning not covered by 'Wall' '-l' is a linker flag 'pcap' name of library to link.
+ * Capture packets- 
+ *      help:-  ip link-
+                lists names of connected lanes in PCIe, ./pktcap -i name.
+                    en- Ehternet; p2- PCI bus 2; s0- Slot 0.
+                    enp0s2
+                    wl- Wireless Lan; p0 PCI bus 0; s2- Slot 20; f3 function number 3.
+                    wlp0s20f3
+                    lo- is loopback (TCP/IP lives)
+                        localhost services come here, very useful to track intra machine server comms (via kernel)
+                        Especially browsers. (local cache, DNS prefetchers; even when idle)
+ *      1. sudo tcpdump -i lo -w test_packets.pcap -c 20        (capture from lo, write to test_packets.pcap, upto 20 lines)
+ *              curl http://127.0.0.1
+ *      2. sudo ./pktcap -i wlp0s20f3
+ *              curl https://www.google.com/
+
+
+ * Usage:   ./pktcap -i <interface> [-f "filter"] [-r <file>]   (iterfaces: 'lo', 'wlp0s20f3', 'enp2s0'- but idle tho)
+ * Example: ./pktcap -i wlp0s20f3 -f "proto tcp and port dst 80"
+ *
+ * Logic:   Captures via libpcap, parses custom filter AST, evaluates packet headers.
+ * Safety:  Standard endianness handling, bounds checking, minimal allocations.
+
+ * Test: ./pktcap -r test_packets.pcap  (test_packets is a test file)
+ * Test_2: ./pktcap -r test_packets.pcap -f "proto tcp and port dst 80"     (-f is flag to filter; give tcp packets, dst port as 80)
+ * Live_Test: sudo ./pktcap -i wlp0s20f3 -f "proto tcp [and port dst 80]"   ('[]' mean optional)
+                After ~10-20 sec- ctrl + c
  * Pass case:   Every printed line says tcp
                 The destination port is 80
+ * Test_3: ./pktcap -r test_packets.pcap -f "proto icmp and port dst 80"
+ * Pass case: No output
 
  * Optional: Comparing ouput with a trusted tool
     sudo apt update
@@ -17,17 +47,7 @@
     ./pktcap -r test_packets.pcap -f "proto tcp and port dst 80" | wc -l
     
     Pass case: Ouputs Match (output is an integer (~ 3 digits))
-    
- * Test_3: ./pktcap -r test_packets.pcap -f "proto icmp and port dst 80"
- * Pass case: No output
 
- * Live_Test: sudo ./pktcap -i eth0 -f "proto tcp"
-                After ~10-20 sec- ctrl + c
- * Usage:   ./pktcap -i <interface> [-f "filter"] [-r <file>]
- * Example: ./pktcap -i eth0 -f "proto tcp and port dst 80"
- *
- * Logic:   Captures via libpcap, parses custom filter AST, evaluates packet headers.
- * Safety:  Standard endianness handling, bounds checking, minimal allocations.
  */
 
 #include <pcap.h>
