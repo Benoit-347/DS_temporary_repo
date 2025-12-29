@@ -7,6 +7,6 @@ What we can observe:
     ✔ Endianness handling
     ✔ Real network latency
 
-Usage:   ./pktcap -i <interface> [-f "filter"] [-r <file>]
+Usage:   ./pktcap -i <interface> [-f "filter"] [-r <file>] [-n <count of packets>]
 
 Only sees ur PC's loopover/ wireless/ ethernet traffic
