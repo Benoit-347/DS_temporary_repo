@@ -9,4 +9,4 @@ What we can observe:
 
 Usage:   ./pktcap -i <interface> [-f "filter"] [-r <file>]
 
-Only sees ur PC's loopover/ wireless/ethernet traffic
+Only sees ur PC's loopover/ wireless/ ethernet traffic
